@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Habit Tracker</title>
+  <meta name="description" content="Daily habit tracker — build your best self" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #3a9e5f;
+      --green-light: #eaf5ee;
+      --green-dark: #1e6e3c;
+      --blue: #2563eb;
+      --blue-light: #eff6ff;
+      --red: #e74c3c;
+      --amber: #f59e0b;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+    }
+
+    /* ── TOP NAV ── */
+    .navbar {
+      background: #fff;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 1.25rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-logo {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gray-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-logo .dot {
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .nav-tab {
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--gray-500);
+      transition: all 0.15s;
+    }
+    .nav-tab.active {
+      background: var(--gray-100);
+      color: var(--gray-900);
+    }
+    .nav-tab:hover:not(.active) { background: var(--gray-50); color: var(--gray-700); }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    /* ── VIEWS ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .s-label {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 4px;
+    }
+    .stat-card .s-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--gray-900);
+      line-height: 1;
+    }
+    .stat-card .s-sub {
+      font-size: 12px;
+      color: var(--gray-400);
+      margin-top: 3px;
+    }
+    .stat-card.green .s-value { color: var(--green); }
+    .stat-card.blue .s-value  { color: var(--blue); }
+    .stat-card.red .s-value   { color: var(--red); }
+
+    /* ── WEEK NAV ── */
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .week-nav .wlabel {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .nav-btn {
+      width: 34px; height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gray-200);
+      background: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      color: var(--gray-700);
+      transition: all 0.12s;
+      box-shadow: var(--shadow);
+    }
+    .nav-btn:hover { background: var(--gray-50); border-color: var(--gray-400); }
+    .today-btn {
+      padding: 0 12px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gray-200);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--blue);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: all 0.12s;
+    }
+    .today-btn:hover { background: var(--blue-light); }
+
+    /* ── TRACKER CARD ── */
+    .tracker-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Day header */
+    .day-header {
+      display: grid;
+      grid-template-columns: 1fr repeat(7, 40px);
+      gap: 4px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--gray-100);
+      background: var(--gray-50);
+    }
+    .dh-empty { }
+    .dh-day {
+      text-align: center;
+      font-size: 11px;
+      color: var(--gray-400);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .dh-day .dh-num {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-700);
+    }
+    .dh-day.is-today .dh-num {
+      color: var(--blue);
+      background: var(--blue-light);
+      border-radius: 50%;
+      width: 26px; height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Habit rows */
+    .habit-row {
+      display: grid;
+      grid-template-columns: 1fr repeat(7, 40px);
+      gap: 4px;
+      align-items: center;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--gray-100);
+      transition: background 0.1s;
+    }
+    .habit-row:last-child { border-bottom: none; }
+    .habit-row:hover { background: var(--gray-50); }
+
+    .habit-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .habit-icon {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .habit-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .habit-pct {
+      font-size: 11px;
+      color: var(--gray-400);
+      margin-top: 1px;
+    }
+
+    .day-btn {
+      width: 32px; height: 32px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 2px solid var(--gray-200);
+      background: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.14s;
+      position: relative;
+    }
+    .day-btn:hover:not(.future) {
+      border-color: var(--green);
+      background: var(--green-light);
+    }
+    .day-btn.done {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .day-btn.done::after {
+      content: '';
+      display: block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .day-btn.today-col { border-color: var(--blue); }
+    .day-btn.today-col.done { background: var(--green); border-color: var(--green); }
+    .day-btn.future {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* ── MONTH VIEW ── */
+    .month-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .month-header .mlabel {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .month-habit-block {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem 1.1rem;
+      margin-bottom: 12px;
+    }
+    .mhb-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .mhb-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .mhb-pct {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green);
+    }
+    .heatmap-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .hm-day {
+      width: 22px; height: 22px;
+      border-radius: 4px;
+      background: var(--gray-100);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      color: var(--gray-400);
+      cursor: pointer;
+      transition: all 0.1s;
+      font-weight: 500;
+    }
+    .hm-day.done { background: var(--green); color: #fff; }
+    .hm-day.today-hm { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .hm-day.future-hm { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+    .hm-day:hover:not(.future-hm) { transform: scale(1.15); }
+
+    /* ── BOTTOM INSTALL BANNER ── */
+    #install-banner {
+      display: none;
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gray-900);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: 14px;
+      box-shadow: var(--shadow-md);
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    #install-banner button {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #install-banner .dismiss {
+      background: none;
+      color: var(--gray-400);
+      font-size: 12px;
+      padding: 0;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 520px) {
+      .stats-row { grid-template-columns: repeat(3,1fr); gap: 8px; }
+      .stat-card .s-value { font-size: 20px; }
+      .day-header, .habit-row { grid-template-columns: 1fr repeat(7, 34px); gap: 2px; padding: 8px 10px; }
+      .day-btn { width: 28px; height: 28px; }
+      .habit-icon { display: none; }
+      .habit-name { font-size: 13px; }
+      .nav-tabs { gap: 2px; }
+      .nav-tab { padding: 6px 10px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo">
+    <div class="dot"></div>
+    Habits
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-view="week">Week</button>
+    <button class="nav-tab" data-view="month">Month</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ── WEEK VIEW ── -->
+  <div id="view-week" class="view active">
+
+    <div class="stats-row">
+      <div class="stat-card green">
+        <div class="s-label">Done today</div>
+        <div class="s-value" id="st-today">0</div>
+        <div class="s-sub">of 8 habits</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="s-label">This week</div>
+        <div class="s-value" id="st-week">0%</div>
+        <div class="s-sub">completion</div>
+      </div>
+      <div class="stat-card red">
+        <div class="s-label">🔥 Streak</div>
+        <div class="s-value" id="st-streak">0</div>
+        <div class="s-sub">days in a row</div>
+      </div>
+    </div>
+
+    <div class="week-nav">
+      <button class="nav-btn" id="prev-week">&#8592;</button>
+      <span class="wlabel" id="week-label"></span>
+      <div style="display:flex;gap:6px">
+        <button class="today-btn" id="go-today">Today</button>
+        <button class="nav-btn" id="next-week">&#8594;</button>
+      </div>
+    </div>
+
+    <div class="tracker-card">
+      <div class="day-header" id="day-header"></div>
+      <div id="habit-rows"></div>
+    </div>
+
+  </div>
+
+  <!-- ── MONTH VIEW ── -->
+  <div id="view-month" class="view">
+
+    <div class="month-header">
+      <button class="nav-btn" id="prev-month">&#8592;</button>
+      <span class="mlabel" id="month-label"></span>
+      <button class="nav-btn" id="next-month">&#8594;</button>
+    </div>
+
+    <div id="month-habits"></div>
+
+  </div>
+
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  📲 Add to home screen for quick access
+  <button id="install-btn">Install</button>
+  <button class="dismiss" id="dismiss-install">✕</button>
+</div>
+
+<script>
+const HABITS = [
+  { id:'h1', name:'Wake up at 6:30 am',   icon:'⏰', color:'#FEF3C7', iconColor:'#D97706' },
+  { id:'h2', name:'Morning routine',       icon:'🪥', color:'#E0F2FE', iconColor:'#0284C7' },
+  { id:'h3', name:'Morning exercises',     icon:'🤸', color:'#FCE7F3', iconColor:'#DB2777' },
+  { id:'h4', name:'Work',                  icon:'💼', color:'#EDE9FE', iconColor:'#7C3AED' },
+  { id:'h5', name:'Healthy food',          icon:'🥗', color:'#DCFCE7', iconColor:'#16A34A' },
+  { id:'h6', name:'Training / gym',        icon:'🏋️', color:'#FEE2E2', iconColor:'#DC2626' },
+  { id:'h7', name:'Coding Python',         icon:'🐍', color:'#CCFBF1', iconColor:'#0D9488' },
+  { id:'h8', name:'Core cybersecurity',    icon:'🔐', color:'#F1F5F9', iconColor:'#475569' },
+];
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+// ── STORAGE ──────────────────────────────────────────────
+let data = {};
+try { data = JSON.parse(localStorage.getItem('ht_data') || '{}'); } catch(e){}
+function save() { try { localStorage.setItem('ht_data', JSON.stringify(data)); } catch(e){} }
+
+// ── DATE HELPERS ─────────────────────────────────────────
+const today = new Date(); today.setHours(0,0,0,0);
+function dk(d){ return d.toISOString().split('T')[0]; }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function weekStart(d){
+  const day=d.getDay(); const diff=(day===0?-6:1-day);
+  const s=new Date(d); s.setDate(d.getDate()+diff); s.setHours(0,0,0,0); return s;
+}
+function monthStart(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
+function daysInMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); }
+
+function isDone(hid, dstr){ return !!(data[dstr]&&data[dstr][hid]); }
+function isFuture(d){ return d > today; }
+function isToday(d){ return dk(d)===dk(today); }
+
+// ── TOGGLE ───────────────────────────────────────────────
+function toggle(hid, dstr){
+  if(!data[dstr]) data[dstr]={};
+  data[dstr][hid] = !data[dstr][hid];
+  save(); renderWeek(); renderMonth();
+}
+
+// ── WEEK STATE ───────────────────────────────────────────
+let curWeek = weekStart(today);
+
+function getWeekDays(ws){ return Array.from({length:7},(_,i)=>addDays(ws,i)); }
+
+function calcStats(){
+  const todayStr = dk(today);
+  const todayDone = HABITS.filter(h=>isDone(h.id,todayStr)).length;
+
+  const days = getWeekDays(curWeek);
+  let done=0, total=0;
+  days.forEach(d=>{
+    if(!isFuture(d)){
+      HABITS.forEach(h=>{ total++; if(isDone(h.id,dk(d))) done++; });
+    }
+  });
+  const weekPct = total>0 ? Math.round(done/total*100) : 0;
+
+  let streak=0, check=new Date(today);
+  for(let i=0;i<365;i++){
+    if(isFuture(check)) { check=addDays(check,-1); continue; }
+    const allDone = HABITS.every(h=>isDone(h.id,dk(check)));
+    if(allDone) streak++;
+    else if(i>0) break;
+    check=addDays(check,-1);
+  }
+  return { todayDone, weekPct, streak };
+}
+
+function renderWeek(){
+  const days = getWeekDays(curWeek);
+  const stats = calcStats();
+
+  document.getElementById('st-today').textContent = stats.todayDone;
+  document.getElementById('st-week').textContent  = stats.weekPct+'%';
+  document.getElementById('st-streak').textContent = stats.streak;
+
+  const s = days[0], e = days[6];
+  const fmt = d => d.toLocaleString('default',{month:'short',day:'numeric'});
+  document.getElementById('week-label').textContent =
+    fmt(s) + ' – ' + e.toLocaleString('default',{month:'short',day:'numeric',year:'numeric'});
+
+  // Day header
+  let hdr = '<div class="dh-empty"></div>';
+  days.forEach((d,i)=>{
+    const cls = isToday(d) ? 'dh-day is-today' : 'dh-day';
+    hdr += `<div class="${cls}">${DAYS[i]}<span class="dh-num">${d.getDate()}</span></div>`;
+  });
+  document.getElementById('day-header').innerHTML = hdr;
+
+  // Habit rows
+  let rows = '';
+  HABITS.forEach(h=>{
+    const pastDays = days.filter(d=>!isFuture(d));
+    const doneCount = pastDays.filter(d=>isDone(h.id,dk(d))).length;
+    const pct = pastDays.length>0 ? Math.round(doneCount/pastDays.length*100) : 0;
+
+    rows += `<div class="habit-row">
+      <div class="habit-info">
+        <div class="habit-icon" style="background:${h.color}">${h.icon}</div>
+        <div>
+          <div class="habit-name">${h.name}</div>
+          <div class="habit-pct">${pct}% this week</div>
+        </div>
+      </div>`;
+
+    days.forEach(d=>{
+      const dstr = dk(d);
+      const done = isDone(h.id, dstr);
+      const future = isFuture(d);
+      const todayC = isToday(d);
+      let cls = 'day-btn';
+      if(done) cls += ' done';
+      if(todayC) cls += ' today-col';
+      if(future) cls += ' future';
+      rows += `<button class="${cls}" onclick="toggle('${h.id}','${dstr}')" aria-label="${done?'Unmark':'Mark'} ${h.name}"></button>`;
+    });
+    rows += '</div>';
+  });
+  document.getElementById('habit-rows').innerHTML = rows;
+}
+
+document.getElementById('prev-week').onclick = ()=>{ curWeek=addDays(curWeek,-7); renderWeek(); };
+document.getElementById('next-week').onclick = ()=>{ curWeek=addDays(curWeek,7);  renderWeek(); };
+document.getElementById('go-today').onclick  = ()=>{ curWeek=weekStart(today); renderWeek(); };
+
+// ── MONTH STATE ──────────────────────────────────────────
+let curMonth = monthStart(today);
+
+function renderMonth(){
+  const dim = daysInMonth(curMonth);
+  const ml = curMonth.toLocaleString('default',{month:'long',year:'numeric'});
+  document.getElementById('month-label').textContent = ml;
+
+  let html = '';
+  HABITS.forEach(h=>{
+    let done=0, possible=0;
+    for(let d=1;d<=dim;d++){
+      const dt = new Date(curMonth.getFullYear(), curMonth.getMonth(), d);
+      if(!isFuture(dt)){ possible++; if(isDone(h.id,dk(dt))) done++; }
+    }
+    const pct = possible>0 ? Math.round(done/possible*100) : 0;
+
+    html += `<div class="month-habit-block">
+      <div class="mhb-header">
+        <div class="habit-icon" style="background:${h.color};width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;">${h.icon}</div>
+        <div class="mhb-name">${h.name}</div>
+        <div class="mhb-pct">${pct}%</div>
+      </div>
+      <div class="heatmap-grid">`;
+
+    for(let d=1;d<=dim;d++){
+      const dt = new Date(curMonth.getFullYear(), curMonth.getMonth(), d);
+      const dstr = dk(dt);
+      const future = isFuture(dt);
+      const todayHm = isToday(dt);
+      const doneit = isDone(h.id, dstr);
+      let cls = 'hm-day';
+      if(doneit) cls += ' done';
+      if(todayHm) cls += ' today-hm';
+      if(future) cls += ' future-hm';
+      html += `<div class="${cls}" onclick="toggle('${h.id}','${dstr}')" title="Day ${d}">${d}</div>`;
+    }
+    html += `</div></div>`;
+  });
+  document.getElementById('month-habits').innerHTML = html;
+}
+
+document.getElementById('prev-month').onclick = ()=>{
+  curMonth = new Date(curMonth.getFullYear(), curMonth.getMonth()-1, 1);
+  renderMonth();
+};
+document.getElementById('next-month').onclick = ()=>{
+  curMonth = new Date(curMonth.getFullYear(), curMonth.getMonth()+1, 1);
+  renderMonth();
+};
+
+// ── VIEW SWITCHING ───────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    const v = btn.dataset.view;
+    document.getElementById('view-'+v).classList.add('active');
+    if(v==='month') renderMonth();
+  });
+});
+
+// ── PWA INSTALL PROMPT ────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  banner.style.display = 'flex';
+});
+document.getElementById('install-btn').onclick = async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display='none';
+};
+document.getElementById('dismiss-install').onclick = ()=>{
+  document.getElementById('install-banner').style.display='none';
+};
+
+// ── SERVICE WORKER ────────────────────────────────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ── INIT ─────────────────────────────────────────────────
+renderWeek();
+</script>
+</body>
+</html>
